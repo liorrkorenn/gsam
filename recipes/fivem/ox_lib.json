@@ -1,0 +1,17 @@
+{
+  "id": "ox_lib",
+  "name": "ox_lib",
+  "game": "fivem",
+  "description": "Shared library of functions and UI used by many FiveM resources.",
+  "source": { "repo": "overextended/ox", "tag": "v{version}" },
+  "assets": { "any": "ox_lib.zip" },
+  "install": [
+    { "from": "cfxlua-require/" },
+    { "from": "ox_lib/" }
+  ],
+  "ensure": ["cfxlua-require", "ox_lib"],
+  "config": [],
+  "data": [],
+  "dependencies": {},
+  "requires": { "onesync": true }
+}

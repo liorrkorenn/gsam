@@ -1,0 +1,15 @@
+{
+  "id": "oxmysql",
+  "name": "oxmysql",
+  "game": "fivem",
+  "description": "Connects FiveM resources to a MySQL or MariaDB database.",
+  "source": { "repo": "overextended/oxmysql", "tag": "v{version}" },
+  "assets": { "any": "oxmysql.zip" },
+  "install": [{ "from": "oxmysql/" }],
+  "ensure": ["oxmysql"],
+  "config": [],
+  "data": [],
+  "dependencies": {},
+  "requires": { "server": 12913 },
+  "notes": "Set mysql_connection_string in server.cfg, above the lines that start resources."
+}

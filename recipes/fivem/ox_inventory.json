@@ -1,0 +1,30 @@
+{
+  "id": "ox_inventory",
+  "name": "ox_inventory",
+  "game": "fivem",
+  "description": "Slot-based inventory with item metadata support.",
+  "source": {
+    "repo": "overextended/ox_inventory",
+    "tag": "v{version}"
+  },
+  "assets": {
+    "any": "ox_inventory.zip"
+  },
+  "install": [{ "from": "ox_inventory/" }],
+  "ensure": [
+    "ox_inventory"
+  ],
+  "config": [
+    "ox_inventory/data/*.lua"
+  ],
+  "data": [],
+  "dependencies": {
+    "oxmysql": "*",
+    "ox_lib": "*"
+  },
+  "requires": {
+    "server": 6116,
+    "onesync": true
+  },
+  "notes": "Needs a MySQL database and a supported framework (ESX, Qbox, ox_core or ND_Core). Set inventory:framework in server.cfg; it defaults to esx."
+}

@@ -1,0 +1,44 @@
+name: Publish registry
+# Puts index.json on the "registry" branch, where gsam downloads it from.
+on:
+  push:
+    branches: [main]
+    paths: ["recipes/**", ".github/workflows/registry.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: registry
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' # Only merged recipes, also when started by hand.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # No npm packages run in this job, so they can't reach the write token or change the list.
+      - name: Replace the registry branch
+        run: |
+          mkdir "$RUNNER_TEMP/registry"
+          jq --slurp --compact-output . recipes/*/*.json > "$RUNNER_TEMP/registry/index.json"
+          cd "$RUNNER_TEMP/registry"
+          git init --quiet --initial-branch registry
+          git add index.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "Recipes from $GITHUB_SHA"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" registry

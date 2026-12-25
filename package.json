@@ -1,0 +1,49 @@
+{
+  "name": "gsam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Installs, updates and undoes CS2 and FiveM server addons from the command line.",
+  "keywords": ["cs2", "counter-strike", "fivem", "game-server", "addons", "plugins", "metamod", "package-manager"],
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/liorrkorenn/gsam#readme",
+  "bugs": "https://github.com/liorrkorenn/gsam/issues",
+  "type": "module",
+  "bin": {
+    "gsam": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liorrkorenn/gsam.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "index": "node scripts/build-index.ts",
+    "prepack": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && npm run build",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome format --write",
+    "typecheck": "tsc",
+    "test": "node --test --test-timeout=60000 \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "leven": "^4.1.0",
+    "picomatch": "^4.0.7",
+    "tar-stream": "^3.3.0",
+    "yauzl": "^3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/picomatch": "^4.0.3",
+    "@types/tar-stream": "^3.1.5",
+    "@types/yauzl": "^3.4.0",
+    "fflate": "^0.8.4",
+    "typescript": "^7.1.2"
+  }
+}

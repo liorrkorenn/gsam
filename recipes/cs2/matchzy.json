@@ -1,0 +1,15 @@
+{
+  "id": "matchzy",
+  "name": "MatchZy",
+  "game": "cs2",
+  "description": "Match, practice and scrim management plugin.",
+  "source": { "repo": "shobhit-pathak/MatchZy", "tag": "{version}" },
+  "assets": { "any": "MatchZy-{version}.zip" },
+  "install": [
+    { "from": "addons/" },
+    { "from": "cfg/" }
+  ],
+  "config": ["cfg/MatchZy/**"],
+  "data": ["addons/counterstrikesharp/plugins/MatchZy/matchzy.db*"],
+  "dependencies": { "counterstrikesharp": ">=1.0.376" }
+}

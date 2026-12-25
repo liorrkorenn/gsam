@@ -1,0 +1,15 @@
+{
+  "id": "metamod",
+  "name": "Metamod:Source",
+  "game": "cs2",
+  "description": "Loads server addons into Counter-Strike 2. Most CS2 addons need it.",
+  "source": { "repo": "alliedmodders/metamod-source", "tag": "{version}", "prerelease": true },
+  "assets": {
+    "linux": "mmsource-*-linux.tar.gz",
+    "windows": "mmsource-*-windows.zip"
+  },
+  "install": [{ "from": "addons/" }],
+  "config": ["addons/metamod/metaplugins.ini"],
+  "data": [],
+  "dependencies": {}
+}

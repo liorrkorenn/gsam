@@ -1,0 +1,15 @@
+{
+  "id": "counterstrikesharp",
+  "name": "CounterStrikeSharp",
+  "game": "cs2",
+  "description": "C# plugin framework for Counter-Strike 2 servers.",
+  "source": { "repo": "roflmuffin/CounterStrikeSharp", "tag": "v{version}" },
+  "assets": {
+    "linux": "counterstrikesharp-with-runtime-linux-{version}.zip",
+    "windows": "counterstrikesharp-with-runtime-windows-{version}.zip"
+  },
+  "install": [{ "from": "addons/" }],
+  "config": ["addons/counterstrikesharp/configs/*.json"],
+  "data": [],
+  "dependencies": { "metamod": ">=2.0.0" }
+}
