@@ -1,7 +1,6 @@
 {
   "name": "gsam",
   "version": "0.1.0",
-  "private": true,
   "description": "Installs, updates and undoes CS2 and FiveM server addons from the command line.",
   "keywords": ["cs2", "counter-strike", "fivem", "game-server", "addons", "plugins", "metamod", "package-manager"],
   "license": "SEE LICENSE IN LICENSE",

@@ -1,5 +1,5 @@
 name: Release
-# Publishes GSAM to npm when a version tag is pushed, such as v0.1.0.
+# Publishes GSAM to npm and on GitHub when a version tag is pushed, such as v0.1.0.
 on:
   push:
     tags: ["v*"]
@@ -46,4 +46,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: package
-      - run: npm publish ./*.tgz
+      - name: Publish, unless this version is already on npm
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$(npm view "gsam@$version" version)" = "$version" ]; then
+            echo "gsam $version is already on npm."
+          else
+            npm publish ./*.tgz
+          fi
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

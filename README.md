@@ -40,14 +40,10 @@ Continue? (Y/n)
 
 ## Quick start
 
-You need [Node](https://nodejs.org) 24 or newer. GSAM isn't on npm yet, so install it from this repo:
+You need [Node](https://nodejs.org) 24 or newer. Install GSAM with:
 
 ```sh
-git clone https://github.com/liorrkorenn/gsam.git
-cd gsam
-npm install
-npm run build
-npm link
+npm install -g gsam
 ```
 
 Then run it in your server's main folder:

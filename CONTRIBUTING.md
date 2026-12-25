@@ -69,25 +69,38 @@ node /path/to/gsam/dist/cli.js add ox_lib
 
 ## Release a version
 
-For maintainers. On an up-to-date `main` without uncommitted changes, run:
+For maintainers. `main` only changes through pull requests, so the new version needs one too:
 
 ```sh
-npm version minor    # or patch, or major
-git push --follow-tags
+git switch -c release-0.2.0
+npm version minor --no-git-tag-version    # or patch, or major
+git commit -am "Release 0.2.0"
+git push -u origin release-0.2.0
 ```
 
-This changes the version in `package.json`, commits it, and pushes a tag such as `v0.2.0`. [release.yml](.github/workflows/release.yml) then runs all checks on Linux and Windows and publishes that version to npm. It stops if a check fails, or if the tag and `package.json` have different versions.
+Merge it, then tag that version:
+
+```sh
+git switch main
+git pull
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+[release.yml](.github/workflows/release.yml) then runs all checks on Linux and Windows, publishes the version to npm, and creates the release on GitHub. It stops if a check fails, or if the tag and `package.json` have different versions.
 
 ### The first release
 
-npm can only connect to this repo once the package exists, so publish the first version by hand:
+npm can only connect to this repo once the package exists. So publish the first version by hand, from an up-to-date `main`:
 
-1. Make the GitHub repo public.
-2. Remove `"private": true` from `package.json`. Until then, npm refuses to publish.
-3. Run `npm login` and `npm publish`. Don't push a tag for this version, because it's already published.
-4. Change the install steps in the README to `npm install -g gsam`.
+```sh
+npm login
+npm publish
+```
 
-Then connect npm to the repo. Do this shortly before the second release, because npm drops the connection if nothing is published within two days. In the settings of the package on npmjs.com, add a trusted publisher for GitHub Actions:
+Then push its tag, `v0.1.0`. The workflow sees that this version is already on npm, and only creates the release on GitHub.
+
+Connect npm to the repo shortly before the second release, because npm drops the connection if nothing is published within two days. In the settings of the package on npmjs.com, add a trusted publisher for GitHub Actions:
 
 | Field | Value |
 |---|---|
