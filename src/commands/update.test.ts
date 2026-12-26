@@ -139,6 +139,12 @@ test("update leaves configs and data deleted when the admin deleted them", async
     assert.ok(!world.has("game/csgo/shop/sample.db"));
     assert.ok(world.has(`game/csgo/shop/${version}.cfg`));
   }
+
+  // The whole addon is gone, so its configs weren't deleted on purpose.
+  world.delete("game/csgo/shop");
+  world.release("shop", "4.0", { "shop.dll": "4", "a.cfg": "4" });
+  await world.run(update, "", "enter");
+  assert.equal(world.read("game/csgo/shop/a.cfg"), "4");
 });
 
 test("update protects configs and data that the new recipe no longer lists", async (t) => {

@@ -75,6 +75,7 @@ test("commands point out an installed addon whose files are gone, and add offers
   const world = cs2World(t);
   await world.run(add, "sharp", "enter");
   world.delete("game/csgo/addons/sharp");
+  await world.fails(add, "mach", /no addon named "mach"/);
   for (const [command, name, answers] of [
     [list, "", []],
     [install, "", []],
@@ -93,6 +94,12 @@ test("commands point out an installed addon whose files are gone, and add offers
   ]);
   assert.match(output, /✔ Fixed\n[\s\S]*✔ Installed 1 addon\n/);
   assert.ok(world.has("game/csgo/addons/sharp/api.dll"));
+
+  world.delete("game/csgo/addons/sharp/api.dll");
+  assert.match(
+    await world.run(add, "sharp", "enter", "enter"),
+    /✔ Fixed\n.*Restart.*$/,
+  );
 });
 
 test("commands explain names they don't know", async (t) => {

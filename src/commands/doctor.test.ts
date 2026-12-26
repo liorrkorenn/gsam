@@ -47,6 +47,19 @@ test("doctor puts back missing files and dependencies, and leaves configs alone"
   assert.ok(!world.has(`${CFG}/warmup.cfg`));
   assert.equal(world.read(`${CFG}/config.cfg`), "rounds 16");
 
+  // Without the whole addon, its configs weren't deleted on purpose.
+  world.delete(PLUGIN);
+  world.delete(CFG);
+  await world.run(doctor, "", "enter");
+  assert.equal(world.read(`${CFG}/config.cfg`), "rounds 24");
+  assert.ok(world.has(`${CFG}/warmup.cfg`));
+
+  world.delete(SHARP);
+  const output = await world.run(doctor, "", "enter");
+  assert.match(output, /✖ sharp is missing 1 file, and match needs it\n/);
+  assert.doesNotMatch(output, /All dependencies are installed/);
+  assert.ok(world.has(SHARP));
+
   await world.run(remove, "sharp", "enter");
   assert.match(
     await world.run(doctor, "", "enter"),

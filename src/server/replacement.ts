@@ -9,7 +9,14 @@ import type { Transaction } from "../transaction/transaction.ts";
 import { UnavailableError } from "../utils/errors.ts";
 import { hasContent, readIfFile, sha256 } from "../utils/files.ts";
 import { listPaths } from "../utils/text.ts";
-import { isConfig, isData, isOwn, keepProtected, toKey } from "./ownership.ts";
+import {
+  isConfig,
+  isData,
+  isGone,
+  isOwn,
+  keepProtected,
+  toKey,
+} from "./ownership.ts";
 
 type SavedConfigs = Map<string, { body: Uint8Array; mode: number }>;
 
@@ -42,6 +49,8 @@ export class Replacement {
   readonly #saved: SavedConfigs | undefined;
   /** The next recipe, with everything that the old one protects. */
   readonly #recipe: InstalledRecipe;
+  /** The admin deleted or moved the whole old version. */
+  readonly #isGone: boolean;
   /** Hash of each config copy GSAM made. */
   readonly #copies: Record<string, string>;
   /** Files in the way that GSAM didn't install. */
@@ -58,6 +67,7 @@ export class Replacement {
     this.#old = old;
     this.#saved = configs && decode(configs);
     this.#recipe = old ? keepProtected(next.recipe, old.recipe) : next.recipe;
+    this.#isGone = old !== undefined && isGone(draft.context, old);
     this.#copies = { ...old?.copies };
   }
 
@@ -214,6 +224,7 @@ export class Replacement {
       return isOwn(this.#next.recipe, path) && !this.#saved.has(path);
     return (
       this.#old !== undefined &&
+      !this.#isGone &&
       isOwn(this.#old.recipe, path) &&
       Object.hasOwn(this.#old.files, path)
     );

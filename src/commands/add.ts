@@ -23,16 +23,21 @@ import { doctor } from "./doctor.ts";
 
 /** `gsam add`: installs an addon and everything it needs. */
 export async function add(context: Context, id: string): Promise<void> {
-  const project = await loadRepaired(context);
-  if (Object.hasOwn(project.installed, id)) {
-    const addon = project.installed[id]!;
-    if (findMissing(context, addon).length === 0)
+  const before = loadProjectForOs(context);
+  const current = Object.hasOwn(before.installed, id)
+    ? before.installed[id]
+    : undefined;
+  const isBroken = current && findMissing(context, current).length > 0;
+  const registry = current ? undefined : await loadRegistry(context);
+  registry?.get(before.manifest.game, id); // Stops if there is no such addon.
+  const project = await offerRepair(context, before);
+  if (!registry) {
+    if (!isBroken)
       context.log(
-        `${id} ${addon.version} is already installed. To look for a newer version: gsam update ${id}`,
+        `${id} ${project.installed[id]!.version} is already installed. To look for a newer version: gsam update ${id}`,
       );
     return;
   }
-  const registry = await loadRegistry(context);
   const resolver = new Resolver(project, registry, createLookup(context));
   const { picks, notes } = await resolver.pick([id]);
 
@@ -50,8 +55,10 @@ export async function add(context: Context, id: string): Promise<void> {
 }
 
 /** Offers to run `gsam doctor` first if files of installed addons are gone. */
-async function loadRepaired(context: Context): Promise<Project> {
-  const project = loadProjectForOs(context);
+async function offerRepair(
+  context: Context,
+  project: Project,
+): Promise<Project> {
   const isBroken = warnAboutMissing(context, project);
   if (!isBroken || !(await context.confirm("Run gsam doctor now?", true)))
     return project;
