@@ -66,6 +66,7 @@ const broken: [string, object, RegExp][] = [
   ["path with a double slash", { config: ["cfg//demo/**"] }, /config\[0\]/],
   ["config that names a folder", { config: ["cfg/demo/"] }, /config\[0\]/],
   ["data that names a folder", { data: ["data/demo/"] }, /data\[0\]/],
+  ["cache with a wildcard", { cache: ["addons/**"] }, /cache\[0\]/],
   ["ID that means something in JavaScript", { id: "constructor" }, /id/],
   [
     "tag without {version}",

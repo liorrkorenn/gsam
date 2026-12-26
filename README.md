@@ -27,7 +27,7 @@ Continue? (Y/n)
 ```
 
 > [!WARNING]
-> GSAM is new. It has many automated tests, but nobody has used it on a real, running server yet. Make a backup first.
+> GSAM is new. It works on real CS2 and FiveM servers on Windows, but nobody has tried it on a real Linux server yet. Make a backup first.
 
 ## Why GSAM
 
@@ -104,7 +104,7 @@ It keeps two things of its own in the main folder:
 ## Safety
 
 - **Being in the addon list doesn't mean an addon's code was checked.** Only install addons you trust.
-- GSAM never overwrites or deletes a file it didn't install, unless you choose to delete an addon's configs and data in `gsam remove`.
+- GSAM never overwrites or deletes a file it didn't install, unless you choose to delete an addon's configs and data in `gsam remove`. The only exception is a cache file that an addon makes again itself.
 - It checks each download against the hash in `gsam.json`, or the one from GitHub if there is one.
 - With `sudo`, it continues as the owner of the server folder instead of root.
 
