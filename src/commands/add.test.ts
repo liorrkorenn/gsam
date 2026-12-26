@@ -8,6 +8,8 @@ import { strToU8, zipSync } from "fflate";
 import { type Header, pack } from "tar-stream";
 import { CFG, cs2World, GAMEINFO, PLUGIN, World } from "../testing/world.ts";
 import { add } from "./add.ts";
+import { doctor } from "./doctor.ts";
+import { install } from "./install.ts";
 import { remove } from "./remove.ts";
 
 test("add installs an addon and its dependencies once", async (t) => {
@@ -57,16 +59,16 @@ test("add changes nothing when something goes wrong", async (t) => {
   await world.fails(add, "match", /Everything was undone/, "enter");
   world.failing = undefined;
 
-  const byHand = "game/csgo/addons/sharp/api.dll";
+  const byHand = `${PLUGIN}/match.dll`;
   world.write(byHand, "installed by hand");
   const message =
-    /didn't install them:\n {2}game\/csgo\/addons\/sharp\/api\.dll(?!\n {2}and)/;
+    /didn't install them:\n {2}game\/csgo\/.*\/match\.dll(?!\n {2}and)/;
   await world.fails(add, "match", message, "enter");
   world.delete(byHand);
 
   const gameinfo = world.read("game/csgo/gameinfo.gi");
   world.delete("game/csgo/gameinfo.gi");
-  await world.fails(add, "match", /gameinfo\.gi is missing/, "enter");
+  await world.fails(add, "match", /gameinfo\.gi is missing/);
   world.write("game/csgo/gameinfo.gi", gameinfo);
 
   world.tamper("sharp", "1.0");
@@ -378,9 +380,59 @@ test("add notices a FiveM resource the admin already has, even behind links", as
     if (link) symlinkSync(inWorld(target), inWorld(link), "junction");
     symlinkSync(inWorld("resources"), inWorld("resources/[loop]"), "junction");
     symlinkSync(inWorld("gone"), inWorld("resources/broken"), "junction");
+    // Before it asks or downloads anything.
     await assert.rejects(
-      world.run(add, "lib", "enter"),
+      world.run(add, "lib"),
       /didn't install them:\n {2}resources\/(\[(ox|mine)\]\/)?lib\n/,
     );
+    assert.ok(!world.requests.some((url) => url.includes("/download/")));
   }
+});
+
+test("add uses the dependencies that the admin installed, and leaves them alone", async (t) => {
+  const world = new World(t, "fivem");
+  world.recipe("lib", "fivem", { ensure: ["require", "lib"] });
+  world.recipe("db", "fivem");
+  for (const id of ["shop", "store", "mall"]) {
+    const lib = id === "mall" ? "<2" : ">=1.2";
+    world.recipe(id, "fivem", { dependencies: { db: "*", lib } });
+    world.release(id, "1.0", { "fxmanifest.lua": "" });
+  }
+  const lib = "resources/[ox]/lib/fxmanifest.lua";
+  world.write("resources/[ox]/db/fxmanifest.lua", "version('2.0')");
+  world.write(lib, "fx_version 'cerulean'\nversion '1.3.0'\n");
+  const output = await world.run(add, "shop", "enter");
+  assert.match(
+    output,
+    /install:\n {2}shop +1\.0\nAlready on .*\n {2}db +2\.0\n {2}lib +1\.3\.0\n✔ Installed 1 addon\n/,
+  );
+  assert.deepEqual(world.versions(), { shop: "1.0" });
+  assert.match(
+    world.read("server.cfg"),
+    /# gsam start.*\nensure shop\n# gsam end/,
+  );
+  assert.match(await world.run(doctor), /All dependencies are installed/);
+  world.delete("resources/[gsam]");
+  world.delete(".gsam");
+  assert.doesNotMatch(await world.run(install, "", "enter"), /needs lib/);
+
+  world.write(lib, "version '1.0'");
+  assert.match(
+    await world.run(add, "store", "enter"),
+    /! store needs lib >=1\.2, but yours is 1\.0/,
+  );
+  world.write(lib, "");
+  assert.match(
+    await world.run(add, "mall", "enter"),
+    /! mall needs lib <2, and GSAM can't tell which version yours is/,
+  );
+
+  const cs2 = cs2World(t);
+  cs2.write("game/csgo/addons/metamod/bin/server.so", "by hand");
+  // Left over from an earlier install, so it isn't the addon itself.
+  cs2.write("game/csgo/addons/sharp/configs/core.json", "{}");
+  await cs2.run(add, "match", "enter");
+  assert.deepEqual(cs2.versions(), { sharp: "1.0", match: "1.0" });
+  assert.match(await cs2.run(doctor), /All dependencies are installed/);
+  await cs2.fails(add, "metamod", /didn't install them:\n.*addons\/metamod\n/);
 });

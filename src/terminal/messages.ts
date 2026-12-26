@@ -2,8 +2,12 @@ import type { Context } from "../context.ts";
 import type { Project } from "../data/project.ts";
 import type { Recipe } from "../data/recipe.ts";
 import { games } from "../games/index.ts";
+import { findUnmetBy } from "../resolve/dependencies.ts";
 import type { PickedAddon } from "../resolve/resolver.ts";
+import { findMissing } from "../server/ownership.ts";
 import { Cancelled } from "../utils/errors.ts";
+import { plural } from "../utils/text.ts";
+import { satisfies } from "../utils/version.ts";
 
 export const RESTART = "  Restart your server to load the changes.";
 export const NO_ADDONS =
@@ -69,6 +73,56 @@ export function warnAboutVersions(
   }
 
   return changed.length > 0;
+}
+
+/** Warns about installed addons whose files are gone. Returns true if it did. */
+export function warnAboutMissing(
+  context: Context,
+  { installed }: Project,
+): boolean {
+  const broken = Object.values(installed)
+    .map((addon) => ({ addon, missing: findMissing(context, addon).length }))
+    .filter(({ missing }) => missing > 0);
+  for (const { addon, missing } of broken)
+    logWarning(
+      context,
+      `${addon.recipe.id} is missing ${plural(missing, "file")}. Put ${missing === 1 ? "it" : "them"} back with: gsam doctor`,
+    );
+  return broken.length > 0;
+}
+
+/**
+ * Shows which addons the admin installed that `picks` need, and warns if they
+ * may be too old or too new.
+ */
+export function showByHand(
+  context: Context,
+  { manifest, byHand }: Project,
+  picks: PickedAddon[],
+): void {
+  const needs = picks.flatMap(({ recipe }) =>
+    findUnmetBy(recipe, {}).filter(({ id }) => byHand.has(id)),
+  );
+  if (needs.length === 0) return;
+
+  const { readVersion } = games[manifest.game];
+  const versions = new Map(
+    needs.map(({ id }) => [id, readVersion?.(context.root, byHand.get(id)!)]),
+  );
+  context.log("Already on this server, so GSAM uses them as they are:");
+  logTable(
+    context,
+    [...versions].map(([id, version = ""]) => [id, version]),
+  );
+
+  for (const { by, id, range } of needs) {
+    const version = versions.get(id);
+    if (range === "*" || (version && satisfies(version, range))) continue;
+    const problem = version
+      ? `but yours is ${version}.`
+      : "and GSAM can't tell which version yours is.";
+    logWarning(context, `${by} needs ${id} ${range}, ${problem}`);
+  }
 }
 
 /**

@@ -4,9 +4,14 @@ import { createLookup } from "../download/github.ts";
 import { fetchPackages } from "../download/package.ts";
 import { loadRegistry } from "../download/registry.ts";
 import { games } from "../games/index.ts";
-import { findUnmet, type Unmet } from "../resolve/dependencies.ts";
+import { findUnmet, neededBy, type Unmet } from "../resolve/dependencies.ts";
 import { type PickedAddon, Resolver } from "../resolve/resolver.ts";
-import { Change, checkGameConfig, installPicks } from "../server/change.ts";
+import {
+  Change,
+  checkGameConfig,
+  checkPicks,
+  installPicks,
+} from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
 import { findMissing } from "../server/ownership.ts";
 import {
@@ -47,14 +52,14 @@ export async function doctor(context: Context): Promise<void> {
 
 function findProblems(
   context: Context,
-  { manifest, installed }: Project,
+  { manifest, installed, byHand }: Project,
 ): Problems {
   const { isRight } = checkGameConfig(context, manifest, installed);
   return {
     broken: Object.values(installed)
       .map((addon) => ({ addon, missing: findMissing(context, addon).length }))
       .filter(({ missing }) => missing > 0),
-    unmet: findUnmet(installed),
+    unmet: findUnmet(installed).filter(({ id }) => !byHand.has(id)),
     configIsRight: isRight,
     absent: Object.keys(manifest.addons).filter((id) => !installed[id]).length,
   };
@@ -65,16 +70,24 @@ function showProblems(
   { manifest, installed }: Project,
   { broken, unmet, configIsRight, absent }: Problems,
 ): void {
-  for (const { addon, missing } of broken)
+  let isNeeded = false;
+  for (const { addon, missing } of broken) {
+    const users = neededBy(installed, addon.recipe.id);
+    isNeeded ||= users.length > 0;
+    const verb = users.length === 1 ? "needs" : "need";
+    const effect =
+      users.length > 0 ? `, and ${users.join(", ")} ${verb} it` : "";
     logProblem(
       context,
-      `${addon.recipe.id} is missing ${plural(missing, "file")}`,
+      `${addon.recipe.id} is missing ${plural(missing, "file")}${effect}`,
     );
+  }
   if (broken.length === 0) logSuccess(context, "All addon files are there");
 
   for (const each of unmet)
     logProblem(context, describeUnmet(each, installed[each.id]?.version));
-  if (unmet.length === 0) logSuccess(context, "All dependencies are installed");
+  if (unmet.length === 0 && !isNeeded)
+    logSuccess(context, "All dependencies are installed");
 
   const { configFile, configProblem } = games[manifest.game];
   if (configIsRight) logSuccess(context, `${configFile} is right`);
@@ -164,6 +177,7 @@ async function installUnmet(
     const registry = await loadRegistry(context);
     const resolver = new Resolver(project, registry, createLookup(context));
     const { picks } = await resolver.pick(ids);
+    checkPicks(context, project, picks);
     if (
       warnAboutVersions(context, project, picks) &&
       !(await context.confirm("Continue?", true))

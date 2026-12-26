@@ -166,11 +166,26 @@ export function readConfigs(
   );
 }
 
-/** Files GSAM installed that are gone. */
-export const findMissing = (
-  context: Context,
+/**
+ * True if nothing is left of an installed addon, except maybe some configs and
+ * data. Then the admin didn't delete the others on purpose.
+ */
+export function isGone(
+  { root }: Context,
   { recipe, files }: Installed,
-): string[] =>
-  Object.keys(files).filter(
-    (path) => !isOwn(recipe, path) && !existsSync(join(context.root, path)),
+): boolean {
+  const normal = Object.keys(files).filter((path) => !isOwn(recipe, path));
+  return (
+    normal.length > 0 && !normal.some((path) => existsSync(join(root, path)))
   );
+}
+
+/** Files to put back. Leaves out configs and data that the admin deleted. */
+export function findMissing(context: Context, addon: Installed): string[] {
+  const all = isGone(context, addon);
+  return Object.keys(addon.files).filter(
+    (path) =>
+      (all || !isOwn(addon.recipe, path)) &&
+      !existsSync(join(context.root, path)),
+  );
+}

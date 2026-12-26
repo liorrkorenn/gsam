@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Context } from "../context.ts";
 import { type Game, Recipe } from "../data/recipe.ts";
+import { games } from "../games/index.ts";
 import { GsamError, UnavailableError } from "../utils/errors.ts";
 import { isSimilar, parseJson } from "../utils/text.ts";
 import { fetchText } from "./download.ts";
@@ -63,6 +64,12 @@ export class Registry {
       throw new UnavailableError(
         id,
         `${neededBy} needs ${id}, which isn't in the addon list.`,
+      );
+    const foreign = this.recipes.find((other) => other.id === id);
+    if (foreign)
+      throw new UnavailableError(
+        id,
+        `${id} is for ${games[foreign.game].name}, and this is a ${games[game].name} server.`,
       );
     const similar = this.recipes
       .filter(

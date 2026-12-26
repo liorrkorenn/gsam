@@ -1,8 +1,8 @@
 import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Context } from "../context.ts";
 import { MANIFEST, type Manifest, toJson } from "../data/project.ts";
-import { type GameModule, games } from "../games/index.ts";
+import { detectGame, type GameModule, games } from "../games/index.ts";
 import { logSuccess, logWarning } from "../terminal/messages.ts";
 import { GsamError } from "../utils/errors.ts";
 import { plural } from "../utils/text.ts";
@@ -19,7 +19,10 @@ export async function init(context: Context): Promise<void> {
     throw new GsamError("GSAM is already set up here.");
   const game = findGame(root);
   logSuccess(context, `Found a ${game.name} server`);
-  showAddons(context, game.findAddons(root));
+  showAddons(
+    context,
+    game.findAddons(root).map((folder) => basename(folder)),
+  );
 
   const manifest: Manifest = { game: game.id, os, addons: {} };
   writeFileSync(join(root, MANIFEST), toJson(manifest), { flag: "wx" });
@@ -30,11 +33,9 @@ export async function init(context: Context): Promise<void> {
 }
 
 function findGame(root: string): GameModule {
-  const all = Object.values(games);
-  const game = all.find(({ markers }) =>
-    markers.every((path) => existsSync(join(root, path))),
-  );
+  const game = detectGame(root);
   if (game) return game;
+  const all = Object.values(games);
   const names = all.map(({ name }) => name).join(" or ");
   const folders = all.map(
     ({ name, markers }) =>

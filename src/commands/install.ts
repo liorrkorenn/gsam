@@ -7,7 +7,7 @@ import {
   withPicks,
 } from "../resolve/dependencies.ts";
 import type { PickedAddon } from "../resolve/resolver.ts";
-import { installPicks } from "../server/change.ts";
+import { checkPicks, installPicks } from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
 import {
   askToContinue,
@@ -16,6 +16,8 @@ import {
   logTable,
   logWarning,
   RESTART,
+  showByHand,
+  warnAboutMissing,
 } from "../terminal/messages.ts";
 import { GsamError, SeveralProblems } from "../utils/errors.ts";
 import { plural } from "../utils/text.ts";
@@ -26,6 +28,7 @@ import { plural } from "../utils/text.ts";
  */
 export async function install(context: Context): Promise<void> {
   const project = loadProjectForOs(context);
+  warnAboutMissing(context, project);
   const { installed } = project;
   const wanted = await findWanted(context, project);
   if (wanted.length === 0) {
@@ -35,8 +38,9 @@ export async function install(context: Context): Promise<void> {
 
   const missing = wanted.filter(({ recipe }) => !installed[recipe.id]);
   const different = wanted.filter(({ recipe }) => installed[recipe.id]);
-  if (missing.length > 0) await askToInstall(context, missing);
+  if (missing.length > 0) await askToInstall(context, project, missing);
   const { switched, kept } = await askToSwitch(context, installed, different);
+  checkPicks(context, project, switched);
   const picks = sortByDependencies([...missing, ...switched]);
   checkDependencies(context, project, picks);
 
@@ -72,13 +76,16 @@ async function findWanted(
 
 async function askToInstall(
   context: Context,
+  project: Project,
   missing: PickedAddon[],
 ): Promise<void> {
+  checkPicks(context, project, missing);
   context.log("Will install:");
   logTable(
     context,
     missing.map(({ recipe, version }) => [recipe.id, version]),
   );
+  showByHand(context, project, missing);
   const foreign = missing.filter((pick) => !isFromOwnRepo(pick));
   for (const pick of foreign) warnAboutSource(context, pick);
   await askToContinue(context, foreign.length === 0);
@@ -112,11 +119,12 @@ async function askToSwitch(
  */
 function checkDependencies(
   context: Context,
-  { manifest, installed }: Project,
+  { manifest, installed, byHand }: Project,
   picks: PickedAddon[],
 ): void {
   const planned = withPicks(installed, picks);
   for (const { by, id, range } of findNewUnmet(installed, planned)) {
+    if (byHand.has(id)) continue;
     const version = planned[id]?.version;
     const isWanted = (addon: string) =>
       planned[addon]!.version === manifest.addons[addon]?.version;

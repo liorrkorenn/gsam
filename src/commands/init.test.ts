@@ -30,8 +30,11 @@ test("init lists addons that are already there", async (t) => {
 
   const cs2 = new World(t);
   cs2.write("game/csgo/gameinfo.gi", GAMEINFO);
-  cs2.write("game/csgo/addons/metamod/a", "");
-  cs2.write("game/csgo/addons/counterstrikesharp/plugins/MyPlugin/a", "");
+  const addons = "game/csgo/addons";
+  cs2.write(`${addons}/metamod/bin/server.so`, "");
+  cs2.write(`${addons}/counterstrikesharp/bin/api.so`, "");
+  cs2.write(`${addons}/counterstrikesharp/plugins/MyPlugin/MyPlugin.dll`, "");
+  cs2.write(`${addons}/counterstrikesharp/plugins/Removed/data.db`, "");
   assert.match(
     await cs2.run(init),
     /Found 3 addons .*: counterstrikesharp, metamod, MyPlugin\n/,

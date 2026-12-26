@@ -60,16 +60,60 @@ test("commands need gsam init first", async (t) => {
     await new World(t).fails(command, "match", /Run `gsam init` first/);
 });
 
+test("commands stop when gsam.json is from a server of another game", async (t) => {
+  const world = new World(t, "fivem");
+  world.write("gsam.json", cs2World(t).read("gsam.json"));
+  for (const command of [add, doctor, install, list, remove, rollback, update])
+    await world.fails(
+      command,
+      "match",
+      /is for a CS2 server, but this is a FiveM/,
+    );
+});
+
+test("commands point out an installed addon whose files are gone, and add offers to fix it", async (t) => {
+  const world = cs2World(t);
+  await world.run(add, "sharp", "enter");
+  world.delete("game/csgo/addons/sharp");
+  await world.fails(add, "mach", /no addon named "mach"/);
+  for (const [command, name, answers] of [
+    [list, "", []],
+    [install, "", []],
+    [update, "", []],
+    [add, "sharp", ["no"]],
+  ] as const)
+    assert.match(
+      await world.run(command, name, ...answers),
+      /! sharp is missing 1 file\. Put it back with: gsam doctor(?![\s\S]*sharp 1\.0 is already)/,
+    );
+  const output = await world.run(add, "match", "enter", "enter", "enter");
+  assert.deepEqual(world.questions, [
+    "Run gsam doctor now?",
+    "Fix it?",
+    "Continue?",
+  ]);
+  assert.match(output, /✔ Fixed\n[\s\S]*✔ Installed 1 addon\n/);
+  assert.ok(world.has("game/csgo/addons/sharp/api.dll"));
+
+  world.delete("game/csgo/addons/sharp/api.dll");
+  assert.match(
+    await world.run(add, "sharp", "enter", "enter"),
+    /✔ Fixed\n.*Restart.*$/,
+  );
+});
+
 test("commands explain names they don't know", async (t) => {
   const world = cs2World(t);
   await world.run(add, "metamod", "enter");
   world.recipe("shop", "cs2", { dependencies: { lib: "*" } });
   world.recipe("mall", "cs2", { dependencies: { shop: "*" } });
+  world.recipe("cars", "fivem");
   for (const [command, name, message] of [
     [add, "shop", /: shop needs lib, which isn't in the addon list\.$/],
     [add, "mall", /shop needs lib, which/],
     [add, "mach", /no addon named "mach"\. Did you mean: match\?/],
     [add, "arp", /Did you mean: sharp\?/],
+    [add, "cars", /cars is for FiveM, and this is a CS2 server/],
     [remove, "mine", /GSAM didn't install "mine"/],
     [update, "other", /"other" isn't installed/],
     // Every JavaScript object has something with this name.

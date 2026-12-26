@@ -11,17 +11,23 @@ import {
   Previous,
   type Project,
 } from "../data/project.ts";
+import { detectGame, games } from "../games/index.ts";
 import { GsamError } from "../utils/errors.ts";
+import { findByHand } from "./by-hand.ts";
 
-/** Stops if this server has no gsam.json. */
+/** Stops if this server has no gsam.json, or one from another game. */
 export function loadProject(context: Context): Project {
   const manifest = read(context.root, MANIFEST, Manifest);
   if (!manifest)
     throw new GsamError("GSAM isn't set up here. Run `gsam init` first.");
-  return {
-    manifest,
-    installed: read(context.root, INSTALLED, InstalledFile)?.addons ?? {},
-  };
+  const game = detectGame(context.root);
+  if (game && game.id !== manifest.game)
+    throw new GsamError(
+      `This gsam.json is for a ${games[manifest.game].name} server, but this is a ${game.name} server.`,
+    );
+  const installed = read(context.root, INSTALLED, InstalledFile)?.addons ?? {};
+  const byHand = findByHand(context.root, manifest.game, installed);
+  return { manifest, installed, byHand };
 }
 
 /**
