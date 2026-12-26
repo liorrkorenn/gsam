@@ -11,5 +11,6 @@
   "install": [{ "from": "addons/" }],
   "config": ["addons/counterstrikesharp/configs/*.json"],
   "data": [],
+  "cache": ["addons/counterstrikesharp/gamedata/gamedata.etag"],
   "dependencies": { "metamod": ">=2.0.0" }
 }

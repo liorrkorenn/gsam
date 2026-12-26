@@ -102,6 +102,30 @@ test("commands point out an installed addon whose files are gone, and add offers
   );
 });
 
+test("commands delete an addon's cache when they change its files", async (t) => {
+  const world = new World(t, "cs2");
+  const note = "game/csgo/x/data.etag";
+  world.recipe("x", "cs2");
+  world.release("x", "1.0", { "data.json": "1.0" });
+  await world.run(add, "x", "enter");
+  world.recipe("x", "cs2", { cache: ["x/data.etag"] });
+  world.release("x", "2.0", { "data.json": "2.0" });
+  for (const [command, name] of [
+    [update, ""],
+    [rollback, ""],
+    [update, ""],
+    [doctor, ""],
+    [remove, "x"],
+  ] as const) {
+    world.write(note, "The addon downloaded a newer data.json");
+    await world.run(list);
+    assert.ok(world.has(note));
+    if (command === doctor) world.delete("game/csgo/x/data.json");
+    await world.run(command, name, "enter");
+    assert.ok(!world.has(note), command.name);
+  }
+});
+
 test("commands explain names they don't know", async (t) => {
   const world = cs2World(t);
   await world.run(add, "metamod", "enter");

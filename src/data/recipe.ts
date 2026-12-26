@@ -36,6 +36,12 @@ const FileGlob = SafePath.refine(
   "must match files. For a whole folder, end with /**",
 );
 
+/** GSAM deletes these without asking, so each one has to be named. */
+const CacheFile = FileGlob.refine(
+  (p) => !/[*?]/.test(p),
+  "must be one file, without wildcards",
+);
+
 /** "./" is the whole archive. */
 const ArchiveFolder = z.union([z.literal("./"), FolderPath]);
 
@@ -112,6 +118,11 @@ const base = {
    * Globs for files created at runtime. GSAM must never change or delete them.
    */
   data: z.array(FileGlob),
+  /**
+   * Files in which the addon remembers what it downloaded itself. GSAM deletes
+   * them when it changes the addon's files, so that it downloads that again.
+   */
+  cache: z.array(CacheFile).default([]),
   dependencies: Dependencies,
   /** Shown to the admin after install. */
   notes: z.string().min(1).optional(),
@@ -158,6 +169,7 @@ export const InstalledRecipe = z.object({
   install: z.array(z.object({ from: ArchiveFolder, to: FolderPath })),
   config: z.array(FileGlob),
   data: z.array(FileGlob),
+  cache: z.array(CacheFile).default([]),
   dependencies: Dependencies,
   ensure: Ensure.optional(),
 });

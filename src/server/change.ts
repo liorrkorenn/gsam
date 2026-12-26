@@ -14,6 +14,7 @@ import {
   type Project,
   toJson,
 } from "../data/project.ts";
+import type { InstalledRecipe } from "../data/recipe.ts";
 import { fetchPackages, type Package } from "../download/package.ts";
 import { games } from "../games/index.ts";
 import {
@@ -101,21 +102,18 @@ export class Change {
       url,
       sha256,
     } = next;
-    this.installed[id] = new Replacement(
-      this.#draft,
-      next,
-      this.#before.installed[id],
-      configs,
-    ).run();
+    const old = this.#before.installed[id];
+    this.installed[id] = new Replacement(this.#draft, next, old, configs).run();
+    if (old) this.#dropCache(old.recipe);
+    this.#dropCache(next.recipe);
     this.manifest.addons[id] = { version, url, sha256 };
   }
 
   /** Writes only the files that are missing. */
   repair(addon: Package): void {
-    for (const path of findMissing(
-      this.#draft.context,
-      this.installed[addon.recipe.id]!,
-    )) {
+    const installed = this.installed[addon.recipe.id]!;
+    this.#dropCache(installed.recipe);
+    for (const path of findMissing(this.#draft.context, installed)) {
       const file = addon.files.get(path);
       if (!file) continue;
       this.#requireRoom(addon.recipe.id, path, new Set());
@@ -130,6 +128,7 @@ export class Change {
       ...Object.keys(files).filter((path) => !isOwn(recipe, path)),
       ...ownFiles,
     );
+    this.#dropCache(recipe);
     delete this.installed[id];
     delete this.manifest.addons[id];
     this.#removed.push(id);
@@ -166,6 +165,11 @@ export class Change {
     transaction.commit((done, total) =>
       context.progress({ label, done, total, unit: "steps" }),
     );
+  }
+
+  #dropCache({ game, cache }: InstalledRecipe): void {
+    const { addonRoot } = games[game];
+    this.#draft.dropped.push(...cache.map((path) => addonRoot + path));
   }
 
   #key = (path: string): string => toKey(this.#draft.context.os, path);
