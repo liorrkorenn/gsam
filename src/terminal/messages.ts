@@ -75,19 +75,20 @@ export function warnAboutVersions(
   return changed.length > 0;
 }
 
-/** Warns about installed addons whose files are gone. */
+/** Warns about installed addons whose files are gone. Returns true if it did. */
 export function warnAboutMissing(
   context: Context,
   { installed }: Project,
-): void {
-  for (const addon of Object.values(installed)) {
-    const { length } = findMissing(context, addon);
-    if (length > 0)
-      logWarning(
-        context,
-        `${addon.recipe.id} is missing ${plural(length, "file")}. Put ${length === 1 ? "it" : "them"} back with: gsam doctor`,
-      );
-  }
+): boolean {
+  const broken = Object.values(installed)
+    .map((addon) => ({ addon, missing: findMissing(context, addon).length }))
+    .filter(({ missing }) => missing > 0);
+  for (const { addon, missing } of broken)
+    logWarning(
+      context,
+      `${addon.recipe.id} is missing ${plural(missing, "file")}. Put ${missing === 1 ? "it" : "them"} back with: gsam doctor`,
+    );
+  return broken.length > 0;
 }
 
 /**

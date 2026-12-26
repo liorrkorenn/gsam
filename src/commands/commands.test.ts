@@ -71,7 +71,7 @@ test("commands stop when gsam.json is from a server of another game", async (t) 
     );
 });
 
-test("commands point out an installed addon whose files are gone", async (t) => {
+test("commands point out an installed addon whose files are gone, and add offers to fix it", async (t) => {
   const world = cs2World(t);
   await world.run(add, "sharp", "enter");
   world.delete("game/csgo/addons/sharp");
@@ -79,13 +79,20 @@ test("commands point out an installed addon whose files are gone", async (t) => 
     [list, "", []],
     [install, "", []],
     [update, "", []],
-    [add, "sharp", []],
-    [add, "match", ["enter"]],
+    [add, "sharp", ["no"]],
   ] as const)
     assert.match(
       await world.run(command, name, ...answers),
-      /! sharp is missing 1 file\. Put it back with: gsam doctor/,
+      /! sharp is missing 1 file\. Put it back with: gsam doctor(?![\s\S]*sharp 1\.0 is already)/,
     );
+  const output = await world.run(add, "match", "enter", "enter", "enter");
+  assert.deepEqual(world.questions, [
+    "Run gsam doctor now?",
+    "Fix it?",
+    "Continue?",
+  ]);
+  assert.match(output, /✔ Fixed\n[\s\S]*✔ Installed 1 addon\n/);
+  assert.ok(world.has("game/csgo/addons/sharp/api.dll"));
 });
 
 test("commands explain names they don't know", async (t) => {

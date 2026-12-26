@@ -1,11 +1,12 @@
 import type { Context } from "../context.ts";
-import type { InstalledAddons } from "../data/project.ts";
+import type { InstalledAddons, Project } from "../data/project.ts";
 import { createLookup } from "../download/github.ts";
 import { loadRegistry } from "../download/registry.ts";
 import { neededBy, withPicks } from "../resolve/dependencies.ts";
 import { type PickedAddon, Resolver } from "../resolve/resolver.ts";
 import { checkPicks, installPicks } from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
+import { findMissing } from "../server/ownership.ts";
 import {
   askToContinue,
   logMessages,
@@ -18,15 +19,17 @@ import {
   warnAboutVersions,
 } from "../terminal/messages.ts";
 import { plural } from "../utils/text.ts";
+import { doctor } from "./doctor.ts";
 
 /** `gsam add`: installs an addon and everything it needs. */
 export async function add(context: Context, id: string): Promise<void> {
-  const project = loadProjectForOs(context);
-  warnAboutMissing(context, project);
+  const project = await loadRepaired(context);
   if (Object.hasOwn(project.installed, id)) {
-    context.log(
-      `${id} ${project.installed[id]!.version} is already installed. To look for a newer version: gsam update ${id}`,
-    );
+    const addon = project.installed[id]!;
+    if (findMissing(context, addon).length === 0)
+      context.log(
+        `${id} ${addon.version} is already installed. To look for a newer version: gsam update ${id}`,
+      );
     return;
   }
   const registry = await loadRegistry(context);
@@ -44,6 +47,16 @@ export async function add(context: Context, id: string): Promise<void> {
   logSuccess(context, `Installed ${plural(picks.length, "addon")}`);
   logMessages(context, warnings, picks);
   context.log(RESTART);
+}
+
+/** Offers to run `gsam doctor` first if files of installed addons are gone. */
+async function loadRepaired(context: Context): Promise<Project> {
+  const project = loadProjectForOs(context);
+  const isBroken = warnAboutMissing(context, project);
+  if (!isBroken || !(await context.confirm("Run gsam doctor now?", true)))
+    return project;
+  await doctor(context);
+  return loadProjectForOs(context);
 }
 
 function showPlan(
