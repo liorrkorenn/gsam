@@ -99,7 +99,15 @@ export const Previous = z.object({
 export type Previous = z.infer<typeof Previous>;
 
 /** What this server should have, and what it does have. */
-export type Project = { manifest: Manifest; installed: InstalledAddons };
+export type Project = {
+  manifest: Manifest;
+  installed: InstalledAddons;
+  /**
+   * The folders of addons that GSAM didn't install, by name in lowercase like
+   * an ID.
+   */
+  byHand: Map<string, string>;
+};
 
 /** The contents of a JSON file GSAM writes. */
 export const toJson = (value: unknown): string =>

@@ -6,7 +6,12 @@ import { loadRegistry } from "../download/registry.ts";
 import { games } from "../games/index.ts";
 import { findUnmet, type Unmet } from "../resolve/dependencies.ts";
 import { type PickedAddon, Resolver } from "../resolve/resolver.ts";
-import { Change, checkGameConfig, installPicks } from "../server/change.ts";
+import {
+  Change,
+  checkGameConfig,
+  checkPicks,
+  installPicks,
+} from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
 import { findMissing } from "../server/ownership.ts";
 import {
@@ -47,14 +52,14 @@ export async function doctor(context: Context): Promise<void> {
 
 function findProblems(
   context: Context,
-  { manifest, installed }: Project,
+  { manifest, installed, byHand }: Project,
 ): Problems {
   const { isRight } = checkGameConfig(context, manifest, installed);
   return {
     broken: Object.values(installed)
       .map((addon) => ({ addon, missing: findMissing(context, addon).length }))
       .filter(({ missing }) => missing > 0),
-    unmet: findUnmet(installed),
+    unmet: findUnmet(installed).filter(({ id }) => !byHand.has(id)),
     configIsRight: isRight,
     absent: Object.keys(manifest.addons).filter((id) => !installed[id]).length,
   };
@@ -164,6 +169,7 @@ async function installUnmet(
     const registry = await loadRegistry(context);
     const resolver = new Resolver(project, registry, createLookup(context));
     const { picks } = await resolver.pick(ids);
+    checkPicks(context, project, picks);
     if (
       warnAboutVersions(context, project, picks) &&
       !(await context.confirm("Continue?", true))

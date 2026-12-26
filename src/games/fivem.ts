@@ -7,7 +7,8 @@ import {
 } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { GsamError } from "../utils/errors.ts";
-import { isFile } from "../utils/files.ts";
+import { isFile, readIfFile } from "../utils/files.ts";
+import { isVersion } from "../utils/version.ts";
 import type { GameModule } from "./index.ts";
 
 const ADDON_ROOT = "resources/[gsam]/";
@@ -107,12 +108,15 @@ export const fivem: GameModule = {
   configProblem:
     "server.cfg is missing some ensure lines, or has them in the wrong order",
 
-  findAddons: (root) => findResources(root).map((path) => basename(path)),
+  findAddons: (root) => findResources(root),
 
-  findCopies: (root, { ensure = [] }) =>
-    findResources(root).filter(
-      (path) => !path.startsWith(ADDON_ROOT) && ensure.includes(basename(path)),
-    ),
+  readVersion(root, folder) {
+    const manifest = readIfFile(join(root, folder, "fxmanifest.lua"));
+    const version = /^[ \t]*version[ \t(]*["']([^"'\r\n]*)/m.exec(
+      manifest?.toString() ?? "",
+    )?.[1];
+    return version && isVersion(version) ? version : undefined;
+  },
 
   describeNeeds(recipe) {
     const { server, onesync } = ("requires" in recipe && recipe.requires) || {};

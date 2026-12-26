@@ -12,12 +12,21 @@ const LOW_VIOLENCE_LINE =
   /^([ \t]*)Game_LowViolence[ \t]+"?csgo_lv"?.*?(\r?\n)/m;
 const GAME_LINE = /^([ \t]*)Game[ \t]+"?csgo"?[ \t]*(?:\/\/.*?)?(\r?\n)/m;
 
-const folders = (path: string): string[] =>
-  existsSync(path)
-    ? readdirSync(path, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-    : [];
+/**
+ * The addons directly inside this folder. A folder with only configs or data is
+ * left over from an addon that is gone.
+ */
+function findIn(root: string, folder: string): string[] {
+  if (!existsSync(join(root, folder))) return [];
+  return readdirSync(join(root, folder), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `${folder}/${entry.name}`)
+    .filter((path) =>
+      readdirSync(join(root, path)).some(
+        (name) => name === "bin" || name.endsWith(".dll"),
+      ),
+    );
+}
 
 export const cs2: GameModule = {
   id: "cs2",
@@ -29,13 +38,11 @@ export const cs2: GameModule = {
     "gameinfo.gi is missing the Metamod line, or has it in the wrong place, so no addons will load",
 
   findAddons(root) {
-    const addons = join(root, ADDON_ROOT, "addons");
-    return [
-      ...folders(addons),
-      ...folders(join(addons, "counterstrikesharp/plugins")).filter(
-        (name) => name !== "disabled",
-      ),
-    ];
+    const addons = `${ADDON_ROOT}addons`;
+    const plugins = `${addons}/counterstrikesharp/plugins`;
+    return [...findIn(root, addons), ...findIn(root, plugins)].filter(
+      (path) => path !== `${plugins}/disabled`,
+    );
   },
 
   updateConfig({ text, addons, removed }) {

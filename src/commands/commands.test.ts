@@ -60,16 +60,29 @@ test("commands need gsam init first", async (t) => {
     await new World(t).fails(command, "match", /Run `gsam init` first/);
 });
 
+test("commands stop when gsam.json is from a server of another game", async (t) => {
+  const world = new World(t, "fivem");
+  world.write("gsam.json", cs2World(t).read("gsam.json"));
+  for (const command of [add, doctor, install, list, remove, rollback, update])
+    await world.fails(
+      command,
+      "match",
+      /is for a CS2 server, but this is a FiveM/,
+    );
+});
+
 test("commands explain names they don't know", async (t) => {
   const world = cs2World(t);
   await world.run(add, "metamod", "enter");
   world.recipe("shop", "cs2", { dependencies: { lib: "*" } });
   world.recipe("mall", "cs2", { dependencies: { shop: "*" } });
+  world.recipe("cars", "fivem");
   for (const [command, name, message] of [
     [add, "shop", /: shop needs lib, which isn't in the addon list\.$/],
     [add, "mall", /shop needs lib, which/],
     [add, "mach", /no addon named "mach"\. Did you mean: match\?/],
     [add, "arp", /Did you mean: sharp\?/],
+    [add, "cars", /cars is for FiveM, and this is a CS2 server/],
     [remove, "mine", /GSAM didn't install "mine"/],
     [update, "other", /"other" isn't installed/],
     // Every JavaScript object has something with this name.

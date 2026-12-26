@@ -1,5 +1,10 @@
 import type { Context } from "../context.ts";
-import type { Installed, InstalledAddons, Previous } from "../data/project.ts";
+import type {
+  Installed,
+  InstalledAddons,
+  Previous,
+  Project,
+} from "../data/project.ts";
 import { fetchPackages } from "../download/package.ts";
 import {
   findNewUnmet,
@@ -7,7 +12,7 @@ import {
   sortByDependencies,
   withPicks,
 } from "../resolve/dependencies.ts";
-import { Change } from "../server/change.ts";
+import { Change, checkPicks } from "../server/change.ts";
 import { loadPrevious, loadProjectForOs } from "../server/load.ts";
 import {
   askToContinue,
@@ -37,7 +42,8 @@ export async function rollback(context: Context): Promise<void> {
     return;
   }
   const unused = findUnusedAfter(installed, previous, old);
-  showPlan(context, installed, old, unused);
+  checkPicks(context, project, old);
+  showPlan(context, project, old, unused);
   await askToContinue(context);
 
   const change = new Change(context, project);
@@ -93,7 +99,7 @@ function findUnusedAfter(
 
 function showPlan(
   context: Context,
-  installed: InstalledAddons,
+  { installed, byHand }: Project,
   old: Installed[],
   unused: string[],
 ): void {
@@ -108,5 +114,6 @@ function showPlan(
   const planned = withPicks(installed, old);
   for (const id of unused) delete planned[id];
   for (const { by, id, range } of findNewUnmet(installed, planned))
-    logWarning(context, `${by} needs ${id} ${range} and may stop working`);
+    if (!byHand.has(id))
+      logWarning(context, `${by} needs ${id} ${range} and may stop working`);
 }

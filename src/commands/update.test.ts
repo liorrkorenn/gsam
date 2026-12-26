@@ -259,7 +259,7 @@ test("update stops when a new version brings a resource the admin already has", 
   world.recipe("lib", "fivem", { ensure: ["lib", "extra"] });
   world.release("lib", "2.0", { "fxmanifest.lua": "2" });
   const message = /already there[\s\S]*resources\/\[ox\]\/extra/;
-  await world.fails(update, "lib", message, "enter");
+  await world.fails(update, "lib", message);
 });
 
 test("update skips an addon it can't look up, and updates the rest", async (t) => {

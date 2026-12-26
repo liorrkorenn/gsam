@@ -10,7 +10,7 @@ import { createLookup } from "../download/github.ts";
 import { fetchPackages } from "../download/package.ts";
 import { loadRegistry, type Registry } from "../download/registry.ts";
 import { type PickedAddon, Resolver } from "../resolve/resolver.ts";
-import { Change } from "../server/change.ts";
+import { Change, checkPicks } from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
 import { readConfigs } from "../server/ownership.ts";
 import {
@@ -21,6 +21,7 @@ import {
   logWarning,
   NO_ADDONS,
   RESTART,
+  showByHand,
   warnAboutVersions,
 } from "../terminal/messages.ts";
 import { GsamError, UnavailableError } from "../utils/errors.ts";
@@ -49,10 +50,11 @@ export async function update(context: Context, id: string): Promise<void> {
   // Some problems only show after downloading. Then this chooses again from all
   // others, because one that was skipped before can fit now.
   await skipping(targets, async (working) => {
-    const { left, picks, notes } = await skipping(working, async (left) => ({
-      left,
-      ...(await resolver.pick(left)),
-    }));
+    const { left, picks, notes } = await skipping(working, async (left) => {
+      const plan = await resolver.pick(left);
+      checkPicks(context, project, plan.picks);
+      return { left, ...plan };
+    });
     for (const note of notes) warn(note);
     if (picks.length === 0) {
       const all = left.length === Object.keys(installed).length;
@@ -148,6 +150,7 @@ async function askToUpdate(
       ];
     }),
   );
+  showByHand(context, project, picks);
   warnAboutVersions(context, project, picks);
   await askToContinue(context);
 }

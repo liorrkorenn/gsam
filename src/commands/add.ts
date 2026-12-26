@@ -4,7 +4,7 @@ import { createLookup } from "../download/github.ts";
 import { loadRegistry } from "../download/registry.ts";
 import { neededBy, withPicks } from "../resolve/dependencies.ts";
 import { type PickedAddon, Resolver } from "../resolve/resolver.ts";
-import { installPicks } from "../server/change.ts";
+import { checkPicks, installPicks } from "../server/change.ts";
 import { loadProjectForOs } from "../server/load.ts";
 import {
   askToContinue,
@@ -13,6 +13,7 @@ import {
   logTable,
   logWarning,
   RESTART,
+  showByHand,
   warnAboutVersions,
 } from "../terminal/messages.ts";
 import { plural } from "../utils/text.ts";
@@ -30,7 +31,9 @@ export async function add(context: Context, id: string): Promise<void> {
   const resolver = new Resolver(project, registry, createLookup(context));
   const { picks, notes } = await resolver.pick([id]);
 
+  checkPicks(context, project, picks);
   showPlan(context, project.installed, picks);
+  showByHand(context, project, picks);
   for (const note of notes) logWarning(context, note);
   warnAboutVersions(context, project, picks);
   await askToContinue(context);

@@ -16,11 +16,16 @@ import {
 } from "../data/project.ts";
 import { fetchPackages, type Package } from "../download/package.ts";
 import { games } from "../games/index.ts";
-import { sortByDependencies } from "../resolve/dependencies.ts";
+import {
+  sortByDependencies,
+  type Versions,
+  withPicks,
+} from "../resolve/dependencies.ts";
 import type { PickedAddon } from "../resolve/resolver.ts";
 import { Transaction } from "../transaction/transaction.ts";
 import { GsamError, UnavailableError } from "../utils/errors.ts";
 import { isFile, walk } from "../utils/files.ts";
+import { requireNotByHand } from "./by-hand.ts";
 import { findMissing, isOwn, toKey } from "./ownership.ts";
 import { type Draft, Replacement } from "./replacement.ts";
 
@@ -38,10 +43,25 @@ export async function installPicks(
   return change;
 }
 
+/**
+ * Finds what would stop these addons from being installed, as far as that shows
+ * without downloading them.
+ */
+export function checkPicks(
+  context: Context,
+  project: Project,
+  picks: Versions[string][],
+): void {
+  for (const { recipe } of picks) requireNotByHand(project, recipe);
+  const planned = withPicks(project.installed, picks);
+  checkGameConfig(context, project.manifest, planned);
+}
+
 /** One all-or-nothing change to the server, gsam.json and .gsam/. */
 export class Change {
   readonly manifest: Manifest;
   readonly installed: InstalledAddons;
+  readonly byHand: Project["byHand"];
   readonly #before: Project;
   readonly #draft: Draft;
   readonly #removed: string[] = [];
@@ -49,6 +69,7 @@ export class Change {
   constructor(context: Context, project: Project) {
     this.manifest = structuredClone(project.manifest);
     this.installed = { ...project.installed };
+    this.byHand = project.byHand;
     this.#before = project;
     const files = Object.values(project.installed).flatMap((addon) =>
       Object.entries(addon.files),
@@ -219,7 +240,7 @@ export class Change {
 export function checkGameConfig(
   context: Context,
   manifest: Manifest,
-  installed: InstalledAddons,
+  installed: Versions,
   removed: string[] = [],
 ): { text: string; isRight: boolean } {
   const game = games[manifest.game];

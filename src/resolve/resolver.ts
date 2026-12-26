@@ -123,10 +123,10 @@ export class Resolver {
 
   /**
    * The IDs of `targets`, and of every dependency that is missing or doesn't
-   * fit, with an addon that needs it.
+   * fit, with an addon that needs it. Leaves out the ones the admin installed.
    */
   #findChanging(targets: string[]): Map<string, string | undefined> {
-    const { manifest, installed } = this.#project;
+    const { manifest, installed, byHand } = this.#project;
     const changing = new Map<string, string | undefined>(
       targets.map((id) => [id, undefined]),
     );
@@ -135,7 +135,8 @@ export class Resolver {
       const recipe = this.#recipes.find(manifest.game, id);
       if (!recipe) continue;
       for (const needed of findUnmetBy(recipe, installed))
-        if (!changing.has(needed.id)) changing.set(needed.id, id);
+        if (!changing.has(needed.id) && !byHand.has(needed.id))
+          changing.set(needed.id, id);
     }
     return changing;
   }

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { Game, InstalledRecipe, Recipe } from "../data/recipe.ts";
 import { cs2 } from "./cs2.ts";
 import { fivem } from "./fivem.ts";
@@ -28,20 +30,23 @@ export type GameModule = {
   configFile: string;
   /** What's wrong when updateConfig would change something. */
   configProblem: string;
-  /** Names of addons in the server folder, no matter who installed them. */
+  /** Folders of the addons on the server, no matter who installed them. */
   findAddons: (root: string) => string[];
+  /** Undefined if the addon in this folder doesn't say its version. */
+  readVersion?: (root: string, folder: string) => string | undefined;
   /**
    * Returns the config file's new text, or the same text when nothing has to
    * change.
    */
   updateConfig: (change: ConfigChange) => string;
-  /**
-   * Folders outside GSAM's own that already hold what this addon installs, if
-   * the game allows more than one place.
-   */
-  findCopies?: (root: string, recipe: InstalledRecipe) => string[];
   /** What the server itself must have for this addon, as sentences. */
   describeNeeds?: (recipe: Recipe) => string[];
 };
 
 export const games: Record<Game, GameModule> = { cs2, fivem };
+
+/** The game whose server is in this folder, if there is one. */
+export const detectGame = (root: string): GameModule | undefined =>
+  Object.values(games).find(({ markers }) =>
+    markers.every((path) => existsSync(join(root, path))),
+  );

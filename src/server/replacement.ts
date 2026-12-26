@@ -5,7 +5,6 @@ import type { Configs, Installed } from "../data/project.ts";
 import { InstalledRecipe } from "../data/recipe.ts";
 import type { PackageFile } from "../download/archive.ts";
 import type { Package } from "../download/package.ts";
-import { games } from "../games/index.ts";
 import type { Transaction } from "../transaction/transaction.ts";
 import { UnavailableError } from "../utils/errors.ts";
 import { hasContent, readIfFile, sha256 } from "../utils/files.ts";
@@ -70,7 +69,6 @@ export class Replacement {
       url,
       sha256: hash,
     } = this.#next;
-    this.#conflicts.push(...this.#findNewCopies());
     for (const [path, file] of this.#next.files) this.#placeFile(path, file);
     this.#dropOldFiles();
     this.#restoreCreatedConfigs();
@@ -95,19 +93,6 @@ export class Replacement {
       files,
       ...copies,
     };
-  }
-
-  /**
-   * Folders that already hold what this addon installs, and that weren't a
-   * problem for the old version.
-   */
-  #findNewCopies(): string[] {
-    const { root } = this.#draft.context;
-    const { findCopies } = games[this.#recipe.game];
-    const found = findCopies?.(root, this.#recipe) ?? [];
-    if (!this.#old || found.length === 0) return found;
-    const known = findCopies?.(root, this.#old.recipe) ?? [];
-    return found.filter((path) => !known.includes(path));
   }
 
   #placeFile(path: string, { body, mode }: PackageFile): void {

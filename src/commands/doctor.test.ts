@@ -55,10 +55,10 @@ test("doctor puts back missing files and dependencies, and leaves configs alone"
   assert.ok(world.has(SHARP));
 });
 
-test("doctor fixes the order of ensure lines", async (t) => {
+test("doctor fixes the order of ensure lines, and never starts a resource twice", async (t) => {
   const world = new World(t, "fivem");
   world.recipe("shop", "fivem", { dependencies: { lib: "*" } });
-  world.recipe("lib", "fivem");
+  world.recipe("lib", "fivem", { ensure: ["require", "lib"] });
   world.release("shop", "1.0", { "fxmanifest.lua": "" });
   world.release("lib", "1.0", { "fxmanifest.lua": "" });
   await world.run(add, "shop", "enter");
@@ -69,6 +69,11 @@ test("doctor fixes the order of ensure lines", async (t) => {
   );
   assert.match(await world.run(doctor, "", "enter"), /wrong order/);
   assert.equal(world.read("server.cfg"), good);
+
+  await world.run(remove, "lib", "enter");
+  world.write("resources/[ox]/require/fxmanifest.lua", "by hand");
+  const message = /Couldn't install lib: These folders .*\n.*\[ox\]\/require/;
+  await world.fails(doctor, "", message, "enter");
 });
 
 test("doctor points out addons in gsam.json that aren't installed", async (t) => {
@@ -105,13 +110,6 @@ test("doctor fixes the rest when it can't fix one addon", async (t) => {
         world.deleteRelease("sharp", "1.0");
       },
       /Couldn't install sharp: The release of sharp was deleted/,
-    ],
-    [
-      async (world: World) => {
-        await world.run(remove, "sharp", "enter");
-        world.write(SHARP, "installed by hand");
-      },
-      /Couldn't install sharp: These files are already there/,
     ],
   ] as const) {
     const world = await matchWorld(t);
