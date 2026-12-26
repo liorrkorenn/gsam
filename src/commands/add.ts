@@ -14,6 +14,7 @@ import {
   logWarning,
   RESTART,
   showByHand,
+  warnAboutMissing,
   warnAboutVersions,
 } from "../terminal/messages.ts";
 import { plural } from "../utils/text.ts";
@@ -21,6 +22,7 @@ import { plural } from "../utils/text.ts";
 /** `gsam add`: installs an addon and everything it needs. */
 export async function add(context: Context, id: string): Promise<void> {
   const project = loadProjectForOs(context);
+  warnAboutMissing(context, project);
   if (Object.hasOwn(project.installed, id)) {
     context.log(
       `${id} ${project.installed[id]!.version} is already installed. To look for a newer version: gsam update ${id}`,

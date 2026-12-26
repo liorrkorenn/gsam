@@ -22,6 +22,7 @@ import {
   NO_ADDONS,
   RESTART,
   showByHand,
+  warnAboutMissing,
   warnAboutVersions,
 } from "../terminal/messages.ts";
 import { GsamError, UnavailableError } from "../utils/errors.ts";
@@ -30,6 +31,7 @@ import { plural } from "../utils/text.ts";
 /** `gsam update`: updates every addon, or only the one with this `id`. */
 export async function update(context: Context, id: string): Promise<void> {
   const project = loadProjectForOs(context);
+  warnAboutMissing(context, project);
   const { installed } = project;
   if (id && !Object.hasOwn(installed, id))
     throw new GsamError(

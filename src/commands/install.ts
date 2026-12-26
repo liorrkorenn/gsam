@@ -17,6 +17,7 @@ import {
   logWarning,
   RESTART,
   showByHand,
+  warnAboutMissing,
 } from "../terminal/messages.ts";
 import { GsamError, SeveralProblems } from "../utils/errors.ts";
 import { plural } from "../utils/text.ts";
@@ -27,6 +28,7 @@ import { plural } from "../utils/text.ts";
  */
 export async function install(context: Context): Promise<void> {
   const project = loadProjectForOs(context);
+  warnAboutMissing(context, project);
   const { installed } = project;
   const wanted = await findWanted(context, project);
   if (wanted.length === 0) {

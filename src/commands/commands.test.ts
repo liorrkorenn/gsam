@@ -71,6 +71,23 @@ test("commands stop when gsam.json is from a server of another game", async (t) 
     );
 });
 
+test("commands point out an installed addon whose files are gone", async (t) => {
+  const world = cs2World(t);
+  await world.run(add, "sharp", "enter");
+  world.delete("game/csgo/addons/sharp");
+  for (const [command, name, answers] of [
+    [list, "", []],
+    [install, "", []],
+    [update, "", []],
+    [add, "sharp", []],
+    [add, "match", ["enter"]],
+  ] as const)
+    assert.match(
+      await world.run(command, name, ...answers),
+      /! sharp is missing 1 file\. Put it back with: gsam doctor/,
+    );
+});
+
 test("commands explain names they don't know", async (t) => {
   const world = cs2World(t);
   await world.run(add, "metamod", "enter");

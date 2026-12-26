@@ -4,7 +4,9 @@ import type { Recipe } from "../data/recipe.ts";
 import { games } from "../games/index.ts";
 import { findUnmetBy } from "../resolve/dependencies.ts";
 import type { PickedAddon } from "../resolve/resolver.ts";
+import { findMissing } from "../server/ownership.ts";
 import { Cancelled } from "../utils/errors.ts";
+import { plural } from "../utils/text.ts";
 import { satisfies } from "../utils/version.ts";
 
 export const RESTART = "  Restart your server to load the changes.";
@@ -71,6 +73,21 @@ export function warnAboutVersions(
   }
 
   return changed.length > 0;
+}
+
+/** Warns about installed addons whose files are gone. */
+export function warnAboutMissing(
+  context: Context,
+  { installed }: Project,
+): void {
+  for (const addon of Object.values(installed)) {
+    const { length } = findMissing(context, addon);
+    if (length > 0)
+      logWarning(
+        context,
+        `${addon.recipe.id} is missing ${plural(length, "file")}. Put ${length === 1 ? "it" : "them"} back with: gsam doctor`,
+      );
+  }
 }
 
 /**

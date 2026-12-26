@@ -3,7 +3,7 @@ import type { Installed, Project } from "../data/project.ts";
 import { games } from "../games/index.ts";
 import { neededBy, sortByDependencies } from "../resolve/dependencies.ts";
 import { loadProject } from "../server/load.ts";
-import { logTable, NO_ADDONS } from "../terminal/messages.ts";
+import { logTable, NO_ADDONS, warnAboutMissing } from "../terminal/messages.ts";
 import { plural } from "../utils/text.ts";
 
 /** `gsam list`: shows the addons of this server. Works offline. */
@@ -33,6 +33,7 @@ export async function list(context: Context): Promise<void> {
       "not installed, run: gsam install",
     ]),
   ]);
+  warnAboutMissing(context, project);
 }
 
 /**
